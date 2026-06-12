@@ -1,0 +1,24 @@
+# Foundry build artifacts
+out/
+cache/
+broadcast/
+
+# Foundry gas snapshot
+.gas-snapshot
+
+# Local env files (must NEVER be committed — holds API keys)
+.env
+.env.local
+
+# Editor / OS noise
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+.opencode/
+.claude/
+.agent/
+.agents/
+docs/ai
+.ai-devkit.json

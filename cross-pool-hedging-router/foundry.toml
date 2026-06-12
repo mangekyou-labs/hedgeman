@@ -1,0 +1,23 @@
+[profile.default]
+src = "src"
+test = "test"
+script = "script"
+solc = "0.8.26"
+optimizer = true
+optimizer_runs = 200
+via_ir = false
+fs_permissions = [{ access = "read", path = "./" }]
+libs = ["lib"]
+
+[rpc_endpoints]
+unichain_sepolia = "${UNICHAIN_SEPOLIA_RPC_URL}"
+unichain = "${UNICHAIN_RPC_URL}"
+
+[etherscan]
+unichain_sepolia = { key = "${ETHERSCAN_API_KEY}", url = "https://sepolia.uniscan.xyz/api" }
+unichain = { key = "${ETHERSCAN_API_KEY}", url = "https://uniscan.xyz/api" }
+
+[fmt]
+line_length = 120
+tab_width = 4
+bracket_spacing = false

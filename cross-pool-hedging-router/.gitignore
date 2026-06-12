@@ -1,0 +1,12 @@
+docs/
+
+cache/
+broadcast/
+
+lib/
+out/
+
+.env
+.env.local
+.env.*.local
+
