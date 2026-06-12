@@ -14,6 +14,7 @@ import {SafeCast} from "@uniswap/v4-core/src/libraries/SafeCast.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {LiquidityAmounts} from "@uniswap/v4-core/test/utils/LiquidityAmounts.sol";
+import {CorrelationLib} from "./libraries/CorrelationLib.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
@@ -342,7 +343,13 @@ contract CrossPoolHedgeHook is BaseHook, ReentrancyGuard, Ownable2Step {
         view
         returns (bool, uint256)
     {
-        bytes32 configKey = _configKey(posA.poolKey, posB.poolKey);
+        // Structural prerequisite: must share the same quote asset (currency1).
+        // Copy to memory so CorrelationLib's calldata params can consume the fields.
+        PoolKey memory keyA = posA.poolKey;
+        PoolKey memory keyB = posB.poolKey;
+        if (!CorrelationLib.sameQuoteAsset(keyA, keyB)) return (false, 0);
+
+        bytes32 configKey = _configKey(keyA, keyB);
         CorrelationParams memory params = correlationConfig[configKey];
 
         if (!params.allowed) return (false, 0);
@@ -415,9 +422,10 @@ contract CrossPoolHedgeHook is BaseHook, ReentrancyGuard, Ownable2Step {
             hedgeId, hedge.positionA, hedge.positionB, liquidityImbalance, absImbalance, swapCurrency
         );
         // v1 notional: raw liquidity scaled to 6-decimal USDC units via STATIC_USDC_PRICE.
-        // Real notional math (LiquidityAmounts.getAmountsForLiquidity with stored sqrtPrice)
-        // is deferred to v2.x — see [[project_deferred_items]] F-19. The priceSourceTag
-        // ("StaticThresholdV1") signals the placeholder to off-chain consumers.
+        // Real notional math (LiquidityAmounts.getAmountsForLiquidity with cached sqrtPriceX96)
+        // is active for USDC-involved pools (Pool spot price path); non-USDC pairs use the
+        // honest V1RawLiquidity placeholder. The deprecated StaticThresholdV1 tag is no
+        // longer emitted — see F-19 closure.
         int256 notionalImbalanceUSDC;
         uint256 absNotionalImbalanceUSDC;
         bytes32 priceSourceTag;

@@ -28,7 +28,7 @@ Read `docs/ai/design/mainnet-deploy-runbook.md` end-to-end before mainnet deploy
 
 ## Architecture
 
-Hook flags = `AFTER_ADD_LIQUIDITY | AFTER_REMOVE_LIQUIDITY` = `0x0500`. Inherits `BaseHook` (OZ) + `Ownable` + `ReentrancyGuard`. Deployed via `HookMiner` for permission-bit match.
+Hook flags = `AFTER_ADD_LIQUIDITY | AFTER_REMOVE_LIQUIDITY` = `0x0500`. Inherits `BaseHook` (OZ) + `Ownable2Step` (F-21) + `ReentrancyGuard`. Deployed via `HookMiner` for permission-bit match.
 
 State in `src/CrossPoolHedgeHook.sol`: `positions`, `hedges`, `positionByOwner`, `correlationConfig`, `paused`, `activeOwners`, `rebalancers`. No upgradeability. `oracle` must be `address(0)`.
 
@@ -42,7 +42,7 @@ Two-way allowlist (F-15): `hook.rebalancers[addr]` AND `rebalancer.allowedHooks[
 
 ## Testing
 
-**Current (post-§19 mainnet-hardening amendment 2026-06-10)**: 87 tests total (73 RPC-free + 14 fork self-skip without RPC; 2 Sepolia / 12 mainnet). +5 RPC-free from Ownable2Step closure (3 hook + 2 rebalancer). Withdrawable revert flipped 1 existing test (no net count change). Pool spot price fork file is included in the 14 fork count. Shell pipe is SoT:
+**Current (post-§19 mainnet-hardening amendment 2026-06-10)**: 92 tests total (73 RPC-free + 19 fork self-skip without RPC; 2 Sepolia / 17 mainnet). Shell pipe is SoT:
 
 ```bash
 find cross-pool-hedging-router/test -name '*.sol' | xargs grep -cE 'function (test|invariant|testFuzz)' | awk -F: '{s+=$2} END {print s}'
@@ -53,7 +53,7 @@ See `docs/ai/design/README.md` §15 for per-file breakdown and `docs/ai/requirem
 ## Known gaps
 
 - **F-19 USDC notional CLOSED 2026-06-10 via Pool spot price** — `_executeCrossPoolHedge` branches: USDC-involved (sentinel set + both pools touch sentinel) → real notional via cached `sqrtPriceX96` + `LiquidityAmounts`, tag `keccak256("PoolSpotPriceV1")`; else → v1 placeholder (renamed tag `keccak256("V1RawLiquidity")`, honest). Admin wires USDC via `setUsdcSentinel(0x078D…)` (Unichain mainnet USDC). See design §18 + security-audit §F-19 for full design + test coverage.
-- **Open audit items**: F-07 (O(n·m) DoS in `_maybePairPosition`), owner hardening (`Ownable2Step` + `TimelockController`), oracle adapter (`ICorrelationOracle` concrete impl), `CorrelationLib` wiring into `_isCorrelated` (currently unused).
+- **Open audit items**: F-07 (O(n·m) DoS in `_maybePairPosition`), `CorrelationLib` wiring into `_isCorrelated` (currently unused), `ICorrelationOracle` concrete adapter + `TimelockController` (both deferred to v1.x).
 - **F-15/F-16/F-18/F-19/F-20 closed** — see `docs/ai/design/security-audit.md` for full audit history; F-20 = settle/take must run inside unlock callback (MockPoolManager silently dropped the invariant; only the real PM enforced it).
 - **Forge lint**: pre-existing `unsafe-typecast` warnings in `src/CrossPoolHedgeHook.sol` `_executeCrossPoolHedge` body (safe per uint128 bound).
 

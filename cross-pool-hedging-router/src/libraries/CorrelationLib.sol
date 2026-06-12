@@ -9,17 +9,17 @@ library CorrelationLib {
     using PoolIdLibrary for PoolKey;
 
     /// @notice Check if two pools share the same quote currency
-    function sameQuoteAsset(PoolKey calldata poolA, PoolKey calldata poolB) internal pure returns (bool) {
+    function sameQuoteAsset(PoolKey memory poolA, PoolKey memory poolB) internal pure returns (bool) {
         return poolA.currency1 == poolB.currency1;
     }
 
     /// @notice Check if two pools share the same base asset
-    function sameBaseAsset(PoolKey calldata poolA, PoolKey calldata poolB) internal pure returns (bool) {
+    function sameBaseAsset(PoolKey memory poolA, PoolKey memory poolB) internal pure returns (bool) {
         return poolA.currency0 == poolB.currency0;
     }
 
     /// @notice Generate a canonical key for a pool pair (deterministic regardless of order)
-    function poolPairKey(PoolKey calldata poolA, PoolKey calldata poolB) internal pure returns (bytes32) {
+    function poolPairKey(PoolKey memory poolA, PoolKey memory poolB) internal pure returns (bytes32) {
         PoolId idA = poolA.toId();
         PoolId idB = poolB.toId();
         if (PoolId.unwrap(idA) < PoolId.unwrap(idB)) {
